@@ -21,3 +21,14 @@
 - [x] Modernize layout and visual hierarchy
 - [x] Update color scheme for better contrast on dark background
 
+
+
+## Time Scheduling Features
+- [x] Add match duration setting (kamplengde)
+- [x] Add break time setting (pausetid) with 10 minutes default
+- [x] Add start time and end time settings (klokkeslett for oppstart og avslutning)
+- [x] Add time between matches setting (tid mellom kamper) with 5 minutes default
+- [x] Calculate and display time for each match in the schedule
+- [x] Show first match time, subsequent match times
+- [x] Update court distribution display to show calculated times
+

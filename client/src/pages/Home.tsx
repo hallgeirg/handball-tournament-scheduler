@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import scheduleData from "@/data/schedules.json";
 import ScheduleDisplay from "@/components/ScheduleDisplay";
-import { Printer, Sparkles } from "lucide-react";
+import { Printer, Sparkles, Clock } from "lucide-react";
 
 interface Schedule {
   teams: number;
@@ -29,6 +29,12 @@ export default function Home() {
   const [selectedCourts, setSelectedCourts] = useState<number | null>(null);
   const [teamNames, setTeamNames] = useState<string[]>([]);
   const [showSchedule, setShowSchedule] = useState(false);
+  
+  // Time settings
+  const [matchDuration, setMatchDuration] = useState<number>(20); // minutes
+  const [breakTime, setBreakTime] = useState<number>(10); // minutes
+  const [timeBetweenMatches, setTimeBetweenMatches] = useState<number>(5); // minutes
+  const [startTime, setStartTime] = useState<string>("09:00");
 
   // Get available courts for selected team count
   const availableCourts = useMemo(() => {
@@ -96,7 +102,8 @@ export default function Home() {
 
       <main className="container py-8">
         {/* Input Form */}
-        <div className="print:hidden mb-8">
+        <div className="print:hidden mb-8 space-y-6">
+          {/* Tournament Setup */}
           <Card className="border-border">
             <CardHeader>
               <CardTitle className="text-foreground">Velg turneringsoppsett</CardTitle>
@@ -105,44 +112,46 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Team Selection */}
-              <div className="space-y-2">
-                <Label htmlFor="teams" className="text-foreground">Antall lag</Label>
-                <Select value={selectedTeams?.toString()} onValueChange={handleTeamsChange}>
-                  <SelectTrigger id="teams" className="bg-secondary border-border text-foreground">
-                    <SelectValue placeholder="Velg antall lag" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-popover border-border">
-                    {availableTeams.map(count => (
-                      <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
-                        {count} lag
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Court Selection */}
-              {selectedTeams && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Team Selection */}
                 <div className="space-y-2">
-                  <Label htmlFor="courts" className="text-foreground">Antall baner</Label>
-                  <Select 
-                    value={selectedCourts?.toString()} 
-                    onValueChange={handleCourtsChange}
-                  >
-                    <SelectTrigger id="courts" className="bg-secondary border-border text-foreground">
-                      <SelectValue placeholder="Velg antall baner" />
+                  <Label htmlFor="teams" className="text-foreground">Antall lag</Label>
+                  <Select value={selectedTeams?.toString()} onValueChange={handleTeamsChange}>
+                    <SelectTrigger id="teams" className="bg-secondary border-border text-foreground">
+                      <SelectValue placeholder="Velg antall lag" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-border">
-                      {availableCourts.map(count => (
+                      {availableTeams.map(count => (
                         <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
-                          {count} {count === 1 ? 'bane' : 'baner'}
+                          {count} lag
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-              )}
+
+                {/* Court Selection */}
+                {selectedTeams && (
+                  <div className="space-y-2">
+                    <Label htmlFor="courts" className="text-foreground">Antall baner</Label>
+                    <Select 
+                      value={selectedCourts?.toString()} 
+                      onValueChange={handleCourtsChange}
+                    >
+                      <SelectTrigger id="courts" className="bg-secondary border-border text-foreground">
+                        <SelectValue placeholder="Velg antall baner" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-popover border-border">
+                        {availableCourts.map(count => (
+                          <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
+                            {count} {count === 1 ? 'bane' : 'baner'}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
 
               {/* Team Names */}
               {selectedTeams && selectedCourts && (
@@ -166,19 +175,91 @@ export default function Home() {
                   </div>
                 </div>
               )}
-
-              {/* Generate Button */}
-              {selectedTeams && selectedCourts && (
-                <Button 
-                  onClick={handleGenerateSchedule}
-                  size="lg"
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
-                >
-                  Generer kampoppsett
-                </Button>
-              )}
             </CardContent>
           </Card>
+
+          {/* Time Settings */}
+          {selectedTeams && selectedCourts && (
+            <Card className="border-border">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-primary" />
+                  <CardTitle className="text-foreground">Tidsinnstillinger</CardTitle>
+                </div>
+                <CardDescription className="text-muted-foreground">
+                  Angi tidspunkter og varighet for kampene
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Start Time */}
+                  <div className="space-y-2">
+                    <Label htmlFor="startTime" className="text-foreground">Starttidspunkt</Label>
+                    <Input
+                      id="startTime"
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="bg-secondary border-border text-foreground"
+                    />
+                  </div>
+
+                  {/* Match Duration */}
+                  <div className="space-y-2">
+                    <Label htmlFor="matchDuration" className="text-foreground">Kamplengde (minutter)</Label>
+                    <Input
+                      id="matchDuration"
+                      type="number"
+                      min="5"
+                      max="120"
+                      value={matchDuration}
+                      onChange={(e) => setMatchDuration(parseInt(e.target.value) || 20)}
+                      className="bg-secondary border-border text-foreground"
+                    />
+                  </div>
+
+                  {/* Break Time */}
+                  <div className="space-y-2">
+                    <Label htmlFor="breakTime" className="text-foreground">Pausetid (minutter)</Label>
+                    <Input
+                      id="breakTime"
+                      type="number"
+                      min="0"
+                      max="60"
+                      value={breakTime}
+                      onChange={(e) => setBreakTime(parseInt(e.target.value) || 10)}
+                      className="bg-secondary border-border text-foreground"
+                    />
+                  </div>
+
+                  {/* Time Between Matches */}
+                  <div className="space-y-2">
+                    <Label htmlFor="timeBetween" className="text-foreground">Tid mellom kamper (min)</Label>
+                    <Input
+                      id="timeBetween"
+                      type="number"
+                      min="0"
+                      max="30"
+                      value={timeBetweenMatches}
+                      onChange={(e) => setTimeBetweenMatches(parseInt(e.target.value) || 5)}
+                      className="bg-secondary border-border text-foreground"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Generate Button */}
+          {selectedTeams && selectedCourts && (
+            <Button 
+              onClick={handleGenerateSchedule}
+              size="lg"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              Generer kampoppsett
+            </Button>
+          )}
         </div>
 
         {/* Schedule Display */}
@@ -196,6 +277,10 @@ export default function Home() {
             <ScheduleDisplay 
               schedule={currentSchedule}
               teamNames={teamNames}
+              matchDuration={matchDuration}
+              breakTime={breakTime}
+              timeBetweenMatches={timeBetweenMatches}
+              startTime={startTime}
             />
           </div>
         )}
