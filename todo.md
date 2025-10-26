@@ -13,3 +13,11 @@
 - [x] Add Norwegian language UI labels
 - [x] Optimize color scheme for readability
 
+
+
+## Design Updates
+- [x] Update to dark theme with black/dark gray background
+- [x] Change accent color to green (similar to GodtGrunnlag)
+- [x] Modernize layout and visual hierarchy
+- [x] Update color scheme for better contrast on dark background
+

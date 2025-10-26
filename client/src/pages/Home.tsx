@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import scheduleData from "@/data/schedules.json";
 import ScheduleDisplay from "@/components/ScheduleDisplay";
-import { Printer } from "lucide-react";
+import { Printer, Sparkles } from "lucide-react";
 
 interface Schedule {
   teams: number;
@@ -78,36 +78,43 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 print:hidden">
+      <header className="border-b border-border print:hidden">
         <div className="container py-6">
-          <h1 className="text-3xl font-bold text-gray-900">Håndball kampoppsett</h1>
-          <p className="text-gray-600 mt-1">Lag enkle og oversiktlige kampoppsett for håndballturnering</p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Håndball kampoppsett</h1>
+              <p className="text-sm text-muted-foreground">Lag enkle og oversiktlige kampoppsett for håndballturnering</p>
+            </div>
+          </div>
         </div>
       </header>
 
       <main className="container py-8">
         {/* Input Form */}
         <div className="print:hidden mb-8">
-          <Card>
+          <Card className="border-border">
             <CardHeader>
-              <CardTitle>Velg turneringsoppsett</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-foreground">Velg turneringsoppsett</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Velg antall lag og baner for å generere kampoppsettet
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Team Selection */}
               <div className="space-y-2">
-                <Label htmlFor="teams">Antall lag</Label>
+                <Label htmlFor="teams" className="text-foreground">Antall lag</Label>
                 <Select value={selectedTeams?.toString()} onValueChange={handleTeamsChange}>
-                  <SelectTrigger id="teams">
+                  <SelectTrigger id="teams" className="bg-secondary border-border text-foreground">
                     <SelectValue placeholder="Velg antall lag" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-popover border-border">
                     {availableTeams.map(count => (
-                      <SelectItem key={count} value={count.toString()}>
+                      <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
                         {count} lag
                       </SelectItem>
                     ))}
@@ -118,17 +125,17 @@ export default function Home() {
               {/* Court Selection */}
               {selectedTeams && (
                 <div className="space-y-2">
-                  <Label htmlFor="courts">Antall baner</Label>
+                  <Label htmlFor="courts" className="text-foreground">Antall baner</Label>
                   <Select 
                     value={selectedCourts?.toString()} 
                     onValueChange={handleCourtsChange}
                   >
-                    <SelectTrigger id="courts">
+                    <SelectTrigger id="courts" className="bg-secondary border-border text-foreground">
                       <SelectValue placeholder="Velg antall baner" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-popover border-border">
                       {availableCourts.map(count => (
-                        <SelectItem key={count} value={count.toString()}>
+                        <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
                           {count} {count === 1 ? 'bane' : 'baner'}
                         </SelectItem>
                       ))}
@@ -140,7 +147,7 @@ export default function Home() {
               {/* Team Names */}
               {selectedTeams && selectedCourts && (
                 <div className="space-y-3">
-                  <Label>Lagnavn (valgfritt)</Label>
+                  <Label className="text-foreground">Lagnavn (valgfritt)</Label>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {teamNames.map((name, index) => (
                       <div key={index} className="flex items-center gap-2">
@@ -152,7 +159,7 @@ export default function Home() {
                           value={name}
                           onChange={(e) => handleTeamNameChange(index, e.target.value)}
                           placeholder={`Lag ${index + 1}`}
-                          className="flex-1"
+                          className="flex-1 bg-secondary border-border text-foreground placeholder:text-muted-foreground"
                         />
                       </div>
                     ))}
@@ -165,7 +172,7 @@ export default function Home() {
                 <Button 
                   onClick={handleGenerateSchedule}
                   size="lg"
-                  className="w-full"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   Generer kampoppsett
                 </Button>
@@ -179,7 +186,7 @@ export default function Home() {
           <div className="space-y-6">
             {/* Print Button */}
             <div className="flex justify-end print:hidden">
-              <Button onClick={handlePrint} variant="outline">
+              <Button onClick={handlePrint} variant="outline" className="border-border text-foreground hover:bg-secondary">
                 <Printer className="w-4 h-4 mr-2" />
                 Skriv ut
               </Button>
@@ -195,15 +202,18 @@ export default function Home() {
 
         {/* Empty State */}
         {!showSchedule && (
-          <div className="text-center py-12 text-gray-500">
-            <p className="text-lg">Velg antall lag og baner for å komme i gang</p>
+          <div className="text-center py-12">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+              <Sparkles className="w-8 h-8 text-primary" />
+            </div>
+            <p className="text-lg text-muted-foreground">Velg antall lag og baner for å komme i gang</p>
           </div>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200 mt-12 py-6 print:hidden">
-        <div className="container text-center text-sm text-gray-600">
+      <footer className="border-t border-border mt-12 py-6 print:hidden">
+        <div className="container text-center text-sm text-muted-foreground">
           <p>Kampoppsett basert på maler fra Norut AS</p>
         </div>
       </footer>
@@ -214,7 +224,7 @@ export default function Home() {
 // Team color palette matching the Excel template
 function getTeamColor(index: number): string {
   const colors = [
-    '#000000', // Black
+    '#FFFFFF', // White
     '#DC2626', // Red
     '#16A34A', // Green
     '#2563EB', // Blue
