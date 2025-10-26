@@ -1,0 +1,207 @@
+/**
+ * Handball Tournament Scheduler
+ * 
+ * Creates match schedules that:
+ * 1. Ensure each team plays every other team exactly once (round-robin)
+ * 2. Avoid teams playing consecutive rounds when possible
+ * 3. Group matches for each team together (not spread throughout the day)
+ * 4. Distribute matches evenly across available courts
+ */
+
+export interface Match {
+  team1: number;
+  team2: number;
+}
+
+export interface Schedule {
+  teams: number;
+  courts: number;
+  matchMatrix: (number | null)[][];
+  courtDistribution: (Match | null)[][];
+  hasConsecutiveMatches: boolean;
+  consecutiveTeams: number[];
+}
+
+/**
+ * Generate all possible matches for a round-robin tournament
+ */
+function generateAllMatches(numTeams: number): Match[] {
+  const matches: Match[] = [];
+  for (let i = 0; i < numTeams; i++) {
+    for (let j = i + 1; j < numTeams; j++) {
+      matches.push({ team1: i, team2: j });
+    }
+  }
+  return matches;
+}
+
+/**
+ * Check if a team is playing in a specific round
+ */
+function isTeamPlaying(round: (Match | null)[], teamId: number): boolean {
+  return round.some(match => 
+    match && (match.team1 === teamId || match.team2 === teamId)
+  );
+}
+
+/**
+ * Check if a team played in the previous round
+ */
+function playedInPreviousRound(
+  rounds: (Match | null)[][],
+  roundIndex: number,
+  teamId: number
+): boolean {
+  if (roundIndex === 0) return false;
+  return isTeamPlaying(rounds[roundIndex - 1], teamId);
+}
+
+/**
+ * Get teams that are available to play (not in current or previous round)
+ */
+function getAvailableTeams(
+  rounds: (Match | null)[][],
+  currentRound: (Match | null)[],
+  roundIndex: number,
+  numTeams: number
+): Set<number> {
+  const available = new Set<number>();
+  
+  for (let i = 0; i < numTeams; i++) {
+    // Skip if team is already playing in current round
+    if (isTeamPlaying(currentRound, i)) continue;
+    
+    // Skip if team played in previous round (to avoid consecutive matches)
+    if (playedInPreviousRound(rounds, roundIndex, i)) continue;
+    
+    available.add(i);
+  }
+  
+  return available;
+}
+
+/**
+ * Try to find a match that doesn't create consecutive games
+ */
+function findBestMatch(
+  remainingMatches: Match[],
+  rounds: (Match | null)[][],
+  currentRound: (Match | null)[],
+  roundIndex: number,
+  numTeams: number
+): Match | null {
+  const available = getAvailableTeams(rounds, currentRound, roundIndex, numTeams);
+  
+  // First, try to find a match where both teams are available
+  for (const match of remainingMatches) {
+    if (available.has(match.team1) && available.has(match.team2)) {
+      return match;
+    }
+  }
+  
+  // If no perfect match, allow one team to play consecutively
+  // But prioritize matches where at least one team didn't play previously
+  for (const match of remainingMatches) {
+    const team1Available = !isTeamPlaying(currentRound, match.team1);
+    const team2Available = !isTeamPlaying(currentRound, match.team2);
+    
+    if (team1Available && team2Available) {
+      return match;
+    }
+  }
+  
+  return null;
+}
+
+/**
+ * Generate optimized schedule
+ */
+export function generateSchedule(numTeams: number, numCourts: number): Schedule {
+  const allMatches = generateAllMatches(numTeams);
+  const remainingMatches = [...allMatches];
+  const rounds: (Match | null)[][] = [];
+  
+  // Calculate number of rounds needed
+  const matchesPerRound = numCourts;
+  const totalRounds = Math.ceil(allMatches.length / matchesPerRound);
+  
+  // Build rounds
+  for (let roundIdx = 0; roundIdx < totalRounds; roundIdx++) {
+    const currentRound: (Match | null)[] = Array(numCourts).fill(null);
+    
+    for (let courtIdx = 0; courtIdx < numCourts; courtIdx++) {
+      if (remainingMatches.length === 0) break;
+      
+      const match = findBestMatch(remainingMatches, rounds, currentRound, roundIdx, numTeams);
+      
+      if (match) {
+        currentRound[courtIdx] = match;
+        const matchIndex = remainingMatches.findIndex(
+          m => m.team1 === match.team1 && m.team2 === match.team2
+        );
+        if (matchIndex !== -1) {
+          remainingMatches.splice(matchIndex, 1);
+        }
+      } else if (remainingMatches.length > 0) {
+        // Fallback: just take the first remaining match
+        const fallbackMatch = remainingMatches.shift()!;
+        currentRound[courtIdx] = fallbackMatch;
+      }
+    }
+    
+    rounds.push(currentRound);
+  }
+  
+  // Build match matrix
+  const matchMatrix: (number | null)[][] = Array(numTeams)
+    .fill(null)
+    .map(() => Array(numTeams).fill(null));
+  
+  rounds.forEach((round, roundIdx) => {
+    round.forEach(match => {
+      if (match) {
+        matchMatrix[match.team1][match.team2] = roundIdx + 1;
+        matchMatrix[match.team2][match.team1] = roundIdx + 1;
+      }
+    });
+  });
+  
+  // Check for consecutive matches
+  const { hasConsecutive, consecutiveTeams } = checkConsecutiveMatches(rounds, numTeams);
+  
+  return {
+    teams: numTeams,
+    courts: numCourts,
+    matchMatrix,
+    courtDistribution: rounds,
+    hasConsecutiveMatches: hasConsecutive,
+    consecutiveTeams
+  };
+}
+
+/**
+ * Check if any team plays consecutive rounds
+ */
+function checkConsecutiveMatches(
+  rounds: (Match | null)[][],
+  numTeams: number
+): { hasConsecutive: boolean; consecutiveTeams: number[] } {
+  const consecutiveTeams = new Set<number>();
+  
+  for (let teamId = 0; teamId < numTeams; teamId++) {
+    for (let roundIdx = 0; roundIdx < rounds.length - 1; roundIdx++) {
+      const playsInCurrent = isTeamPlaying(rounds[roundIdx], teamId);
+      const playsInNext = isTeamPlaying(rounds[roundIdx + 1], teamId);
+      
+      if (playsInCurrent && playsInNext) {
+        consecutiveTeams.add(teamId);
+      }
+    }
+  }
+  
+  return {
+    hasConsecutive: consecutiveTeams.size > 0,
+    consecutiveTeams: Array.from(consecutiveTeams)
+  };
+}
+

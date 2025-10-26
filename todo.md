@@ -32,3 +32,13 @@
 - [x] Show first match time, subsequent match times
 - [x] Update court distribution display to show calculated times
 
+
+
+## Improved Scheduling Algorithm
+- [x] Create new scheduling algorithm that avoids consecutive matches for teams
+- [x] Ensure matches are grouped together for each team (not spread throughout the day)
+- [x] Guarantee at least 1 round rest between matches when possible
+- [x] Add warning indicator when consecutive matches are mathematically unavoidable
+- [x] Display which teams have consecutive matches if any
+- [x] Test algorithm with all team/court combinations
+

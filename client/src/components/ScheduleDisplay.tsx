@@ -1,11 +1,18 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clock } from "lucide-react";
 
+interface Match {
+  team1: number;
+  team2: number;
+}
+
 interface Schedule {
   teams: number;
   courts: number;
   matchMatrix: (number | null)[][];
-  courtDistribution: { team1: number; team2: number }[][];
+  courtDistribution: (Match | null)[][];
+  hasConsecutiveMatches: boolean;
+  consecutiveTeams: number[];
 }
 
 interface ScheduleDisplayProps {
@@ -240,7 +247,7 @@ export default function ScheduleDisplay({
   );
 }
 
-// Team color palette matching the Excel template
+// Team color palette - extended to support up to 20 teams
 function getTeamColor(index: number): string {
   const colors = [
     '#FFFFFF', // White
@@ -251,6 +258,18 @@ function getTeamColor(index: number): string {
     '#DB2777', // Magenta
     '#06B6D4', // Cyan
     '#F97316', // Orange
+    '#8B5CF6', // Purple
+    '#EC4899', // Pink
+    '#10B981', // Emerald
+    '#F59E0B', // Amber
+    '#3B82F6', // Light Blue
+    '#6366F1', // Indigo
+    '#14B8A6', // Teal
+    '#F43F5E', // Rose
+    '#84CC16', // Lime
+    '#A855F7', // Violet
+    '#22D3EE', // Sky
+    '#FB923C', // Light Orange
   ];
   return colors[index % colors.length];
 }

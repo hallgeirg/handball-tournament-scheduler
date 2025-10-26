@@ -1,198 +1,160 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import scheduleData from "@/data/schedules.json";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sparkles, Printer, AlertTriangle } from "lucide-react";
 import ScheduleDisplay from "@/components/ScheduleDisplay";
-import { Printer, Sparkles, Clock } from "lucide-react";
-
-interface Schedule {
-  teams: number;
-  courts: number;
-  matchMatrix: (number | null)[][];
-  courtDistribution: { team1: number; team2: number }[][];
-}
-
-type ScheduleData = Record<string, Schedule>;
-
-const typedScheduleData = scheduleData as ScheduleData;
-
-// Get available team counts
-const availableTeams = Array.from(
-  new Set(Object.keys(typedScheduleData).map(key => parseInt(key.split('_')[0])))
-).sort((a, b) => a - b);
+import { generateSchedule, type Schedule } from "@/lib/scheduler";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Home() {
-  const [selectedTeams, setSelectedTeams] = useState<number | null>(null);
-  const [selectedCourts, setSelectedCourts] = useState<number | null>(null);
+  const [teams, setTeams] = useState<number | null>(null);
+  const [courts, setCourts] = useState<number | null>(null);
   const [teamNames, setTeamNames] = useState<string[]>([]);
-  const [showSchedule, setShowSchedule] = useState(false);
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
   
   // Time settings
-  const [matchDuration, setMatchDuration] = useState<number>(20); // minutes
-  const [breakTime, setBreakTime] = useState<number>(10); // minutes
-  const [timeBetweenMatches, setTimeBetweenMatches] = useState<number>(5); // minutes
-  const [startTime, setStartTime] = useState<string>("09:00");
+  const [startTime, setStartTime] = useState("09:00");
+  const [matchDuration, setMatchDuration] = useState(20);
+  const [breakTime, setBreakTime] = useState(10);
+  const [timeBetweenMatches, setTimeBetweenMatches] = useState(5);
 
-  // Get available courts for selected team count
-  const availableCourts = useMemo(() => {
-    if (!selectedTeams) return [];
-    return Object.keys(typedScheduleData)
-      .filter(key => key.startsWith(`${selectedTeams}_`))
-      .map(key => parseInt(key.split('_')[1]))
-      .sort((a, b) => a - b);
-  }, [selectedTeams]);
-
-  // Get current schedule
-  const currentSchedule = useMemo(() => {
-    if (!selectedTeams || !selectedCourts) return null;
-    const key = `${selectedTeams}_${selectedCourts}`;
-    return typedScheduleData[key] || null;
-  }, [selectedTeams, selectedCourts]);
-
-  // Initialize team names when team count changes
   const handleTeamsChange = (value: string) => {
-    const teams = parseInt(value);
-    setSelectedTeams(teams);
-    setSelectedCourts(null);
-    setShowSchedule(false);
-    
-    // Initialize default team names
-    const names = Array.from({ length: teams }, (_, i) => `Lag ${i + 1}`);
-    setTeamNames(names);
+    const numTeams = parseInt(value);
+    setTeams(numTeams);
+    setTeamNames(Array.from({ length: numTeams }, (_, i) => `Lag ${i + 1}`));
+    setSchedule(null);
   };
 
   const handleCourtsChange = (value: string) => {
-    setSelectedCourts(parseInt(value));
-    setShowSchedule(false);
+    setCourts(parseInt(value));
+    setSchedule(null);
   };
 
-  const handleTeamNameChange = (index: number, value: string) => {
+  const handleTeamNameChange = (index: number, name: string) => {
     const newNames = [...teamNames];
-    newNames[index] = value;
+    newNames[index] = name;
     setTeamNames(newNames);
   };
 
   const handleGenerateSchedule = () => {
-    setShowSchedule(true);
+    if (teams && courts) {
+      const newSchedule = generateSchedule(teams, courts);
+      setSchedule(newSchedule);
+    }
   };
 
   const handlePrint = () => {
     window.print();
   };
 
+  const teamOptions = Array.from({ length: 17 }, (_, i) => i + 4);
+  const courtOptions = teams
+    ? Array.from({ length: Math.min(9, Math.floor(teams / 2)) }, (_, i) => i + 2)
+    : [];
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border print:hidden">
-        <div className="container py-6">
+      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="container mx-auto py-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary" />
-            </div>
+            <Sparkles className="w-8 h-8 text-primary" />
             <div>
               <h1 className="text-2xl font-bold text-foreground">Håndball kampoppsett</h1>
-              <p className="text-sm text-muted-foreground">Lag enkle og oversiktlige kampoppsett for håndballturnering</p>
+              <p className="text-sm text-muted-foreground">
+                Lag enkle og oversiktlige kampoppsett for håndballturnering
+              </p>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="container py-8">
-        {/* Input Form */}
-        <div className="print:hidden mb-8 space-y-6">
-          {/* Tournament Setup */}
-          <Card className="border-border">
-            <CardHeader>
-              <CardTitle className="text-foreground">Velg turneringsoppsett</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Velg antall lag og baner for å generere kampoppsettet
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Team Selection */}
+      <main className="container mx-auto py-8 space-y-8">
+        {/* Configuration Card */}
+        <Card className="border-border">
+          <CardHeader>
+            <CardTitle className="text-foreground">Velg turneringsoppsett</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Velg antall lag og baner for å generere kampoppsettet
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Team and Court Selection */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="teams" className="text-foreground">Antall lag</Label>
+                <Select value={teams?.toString()} onValueChange={handleTeamsChange}>
+                  <SelectTrigger id="teams">
+                    <SelectValue placeholder="Velg antall lag" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {teamOptions.map((num) => (
+                      <SelectItem key={num} value={num.toString()}>
+                        {num} lag
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {teams && (
                 <div className="space-y-2">
-                  <Label htmlFor="teams" className="text-foreground">Antall lag</Label>
-                  <Select value={selectedTeams?.toString()} onValueChange={handleTeamsChange}>
-                    <SelectTrigger id="teams" className="bg-secondary border-border text-foreground">
-                      <SelectValue placeholder="Velg antall lag" />
+                  <Label htmlFor="courts" className="text-foreground">Antall baner</Label>
+                  <Select value={courts?.toString()} onValueChange={handleCourtsChange}>
+                    <SelectTrigger id="courts">
+                      <SelectValue placeholder="Velg antall baner" />
                     </SelectTrigger>
-                    <SelectContent className="bg-popover border-border">
-                      {availableTeams.map(count => (
-                        <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
-                          {count} lag
+                    <SelectContent>
+                      {courtOptions.map((num) => (
+                        <SelectItem key={num} value={num.toString()}>
+                          {num} baner
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-
-                {/* Court Selection */}
-                {selectedTeams && (
-                  <div className="space-y-2">
-                    <Label htmlFor="courts" className="text-foreground">Antall baner</Label>
-                    <Select 
-                      value={selectedCourts?.toString()} 
-                      onValueChange={handleCourtsChange}
-                    >
-                      <SelectTrigger id="courts" className="bg-secondary border-border text-foreground">
-                        <SelectValue placeholder="Velg antall baner" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover border-border">
-                        {availableCourts.map(count => (
-                          <SelectItem key={count} value={count.toString()} className="text-popover-foreground">
-                            {count} {count === 1 ? 'bane' : 'baner'}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-
-              {/* Team Names */}
-              {selectedTeams && selectedCourts && (
-                <div className="space-y-3">
-                  <Label className="text-foreground">Lagnavn (valgfritt)</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {teamNames.map((name, index) => (
-                      <div key={index} className="flex items-center gap-2">
-                        <div 
-                          className="w-4 h-4 rounded flex-shrink-0"
-                          style={{ backgroundColor: getTeamColor(index) }}
-                        />
-                        <Input
-                          value={name}
-                          onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                          placeholder={`Lag ${index + 1}`}
-                          className="flex-1 bg-secondary border-border text-foreground placeholder:text-muted-foreground"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Time Settings */}
-          {selectedTeams && selectedCourts && (
-            <Card className="border-border">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-primary" />
-                  <CardTitle className="text-foreground">Tidsinnstillinger</CardTitle>
+            {/* Team Names */}
+            {teams && (
+              <div className="space-y-3">
+                <Label className="text-foreground">Lagnavn (valgfritt)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {teamNames.map((name, index) => (
+                    <Input
+                      key={index}
+                      value={name}
+                      onChange={(e) => handleTeamNameChange(index, e.target.value)}
+                      placeholder={`Lag ${index + 1}`}
+                      className="bg-background border-border"
+                    />
+                  ))}
                 </div>
-                <CardDescription className="text-muted-foreground">
+              </div>
+            )}
+
+            {/* Time Settings */}
+            {teams && courts && (
+              <div className="space-y-4 pt-4 border-t border-border">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-primary"></div>
+                  <h3 className="font-semibold text-foreground">Tidsinnstillinger</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
                   Angi tidspunkter og varighet for kampene
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Start Time */}
+                </p>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="startTime" className="text-foreground">Starttidspunkt</Label>
                     <Input
@@ -200,124 +162,123 @@ export default function Home() {
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="bg-secondary border-border text-foreground"
+                      className="bg-background border-border"
                     />
                   </div>
 
-                  {/* Match Duration */}
                   <div className="space-y-2">
                     <Label htmlFor="matchDuration" className="text-foreground">Kamplengde (minutter)</Label>
                     <Input
                       id="matchDuration"
                       type="number"
                       min="5"
-                      max="120"
+                      max="60"
                       value={matchDuration}
                       onChange={(e) => setMatchDuration(parseInt(e.target.value) || 20)}
-                      className="bg-secondary border-border text-foreground"
+                      className="bg-background border-border"
                     />
                   </div>
 
-                  {/* Break Time */}
                   <div className="space-y-2">
                     <Label htmlFor="breakTime" className="text-foreground">Pausetid (minutter)</Label>
                     <Input
                       id="breakTime"
                       type="number"
                       min="0"
-                      max="60"
+                      max="30"
                       value={breakTime}
                       onChange={(e) => setBreakTime(parseInt(e.target.value) || 10)}
-                      className="bg-secondary border-border text-foreground"
+                      className="bg-background border-border"
                     />
                   </div>
 
-                  {/* Time Between Matches */}
                   <div className="space-y-2">
-                    <Label htmlFor="timeBetween" className="text-foreground">Tid mellom kamper (min)</Label>
+                    <Label htmlFor="timeBetweenMatches" className="text-foreground">Tid mellom kamper (min)</Label>
                     <Input
-                      id="timeBetween"
+                      id="timeBetweenMatches"
                       type="number"
                       min="0"
-                      max="30"
+                      max="15"
                       value={timeBetweenMatches}
                       onChange={(e) => setTimeBetweenMatches(parseInt(e.target.value) || 5)}
-                      className="bg-secondary border-border text-foreground"
+                      className="bg-background border-border"
                     />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
 
-          {/* Generate Button */}
-          {selectedTeams && selectedCourts && (
-            <Button 
-              onClick={handleGenerateSchedule}
-              size="lg"
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
-            >
-              Generer kampoppsett
-            </Button>
-          )}
-        </div>
+            {/* Generate Button */}
+            {teams && courts && (
+              <div className="flex gap-3 pt-4">
+                <Button
+                  onClick={handleGenerateSchedule}
+                  className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
+                  size="lg"
+                >
+                  Generer kampoppsett
+                </Button>
+                {schedule && (
+                  <Button
+                    onClick={handlePrint}
+                    variant="outline"
+                    size="lg"
+                    className="border-primary text-primary hover:bg-primary/10"
+                  >
+                    <Printer className="w-4 h-4 mr-2" />
+                    Skriv ut
+                  </Button>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Warning for consecutive matches */}
+        {schedule && schedule.hasConsecutiveMatches && (
+          <Alert className="border-yellow-500/50 bg-yellow-500/10">
+            <AlertTriangle className="h-4 w-4 text-yellow-500" />
+            <AlertTitle className="text-yellow-500">Advarsel: Påfølgende kamper</AlertTitle>
+            <AlertDescription className="text-yellow-500/90">
+              Med {teams} lag og {courts} baner er det matematisk umulig å unngå at noen lag spiller direkte etter hverandre.
+              Følgende lag må spille påfølgende kamper:{" "}
+              <span className="font-semibold">
+                {schedule.consecutiveTeams.map(t => teamNames[t]).join(", ")}
+              </span>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Schedule Display */}
-        {showSchedule && currentSchedule && (
-          <div className="space-y-6">
-            {/* Print Button */}
-            <div className="flex justify-end print:hidden">
-              <Button onClick={handlePrint} variant="outline" className="border-border text-foreground hover:bg-secondary">
-                <Printer className="w-4 h-4 mr-2" />
-                Skriv ut
-              </Button>
-            </div>
-
-            {/* Schedule */}
-            <ScheduleDisplay 
-              schedule={currentSchedule}
-              teamNames={teamNames}
-              matchDuration={matchDuration}
-              breakTime={breakTime}
-              timeBetweenMatches={timeBetweenMatches}
-              startTime={startTime}
-            />
-          </div>
+        {schedule && (
+          <ScheduleDisplay
+            schedule={schedule}
+            teamNames={teamNames}
+            matchDuration={matchDuration}
+            breakTime={breakTime}
+            timeBetweenMatches={timeBetweenMatches}
+            startTime={startTime}
+          />
         )}
 
         {/* Empty State */}
-        {!showSchedule && (
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-              <Sparkles className="w-8 h-8 text-primary" />
-            </div>
-            <p className="text-lg text-muted-foreground">Velg antall lag og baner for å komme i gang</p>
+        {!teams && (
+          <div className="text-center py-16">
+            <Sparkles className="w-16 h-16 text-primary mx-auto mb-4 opacity-50" />
+            <p className="text-muted-foreground">
+              Velg antall lag og baner for å komme i gang
+            </p>
           </div>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border mt-12 py-6 print:hidden">
-        <div className="container text-center text-sm text-muted-foreground">
-          <p>Kampoppsett basert på maler fra Norut AS</p>
+      <footer className="border-t border-border mt-16 py-6">
+        <div className="container mx-auto text-center text-sm text-muted-foreground">
+          Kampoppsett basert på maler fra Norut AS
         </div>
       </footer>
     </div>
   );
-}
-
-// Team color palette matching the Excel template
-function getTeamColor(index: number): string {
-  const colors = [
-    '#FFFFFF', // White
-    '#DC2626', // Red
-    '#16A34A', // Green
-    '#2563EB', // Blue
-    '#EAB308', // Yellow
-    '#DB2777', // Magenta
-    '#06B6D4', // Cyan
-    '#F97316', // Orange
-  ];
-  return colors[index % colors.length];
 }
 
