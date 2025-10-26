@@ -42,3 +42,9 @@
 - [x] Display which teams have consecutive matches if any
 - [x] Test algorithm with all team/court combinations
 
+
+
+## Bug Fixes
+- [x] Fix scheduling algorithm bug that creates matches with only one team (no opponent)
+- [x] Ensure all matches have exactly two teams or the slot is left completely empty
+

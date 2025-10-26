@@ -131,11 +131,13 @@ function scheduleWithBacktracking(
       const [t1, t2] = match;
       
       // Add this match to the current round
+      // Calculate correct court number based on matches already in this round
+      const matchesInThisRound = currentSchedule.filter(m => m.round === currentRound).length;
       const newMatch: InternalMatch = {
         team1: t1,
         team2: t2,
         round: currentRound,
-        court: matchesInCurrentRound + 1
+        court: matchesInThisRound + 1
       };
       
       const newSchedule = [...currentSchedule, newMatch];
@@ -186,7 +188,10 @@ function scheduleWithBacktracking(
  * Generate a tournament schedule with improved algorithm
  */
 export function generateSchedule(numTeams: number, numCourts: number): Schedule {
+  console.log(`\n=== GENERATING SCHEDULE ===`);
+  console.log(`Teams: ${numTeams}, Courts: ${numCourts}`);
   const allMatches = generateAllMatches(numTeams);
+  console.log(`All matches generated (${allMatches.length}):`, allMatches);
   const totalMatches = allMatches.length;
   
   // Calculate theoretical minimum rounds
@@ -230,7 +235,11 @@ export function generateSchedule(numTeams: number, numCourts: number): Schedule 
   }
   
   // Convert to the expected format
-  return convertToScheduleFormat(scheduledMatches, numTeams, numCourts, totalRounds, consecutiveTeams);
+  console.log(`Scheduled matches (${scheduledMatches.length}):`, scheduledMatches);
+  console.log(`Consecutive teams:`, Array.from(consecutiveTeams));
+  const result = convertToScheduleFormat(scheduledMatches, numTeams, numCourts, totalRounds, consecutiveTeams);
+  console.log(`Court distribution:`, result.courtDistribution);
+  return result;
 }
 
 /**
@@ -259,6 +268,7 @@ function generateScheduleGreedy(numTeams: number, numCourts: number): Schedule {
       return { match, idx, restPeriod };
     }).sort((a, b) => b.restPeriod - a.restPeriod);
     
+    const matchesToRemove: number[] = [];
     for (const { match, idx } of sortedRemaining) {
       if (roundMatches.length >= numCourts) break;
       
@@ -272,9 +282,14 @@ function generateScheduleGreedy(numTeams: number, numCourts: number): Schedule {
         });
         teamsInRound.add(t1);
         teamsInRound.add(t2);
-        remaining.splice(remaining.findIndex((_, i) => i === idx), 1);
+        matchesToRemove.push(idx);
       }
     }
+    
+    // Remove matches in reverse order to maintain correct indices
+    matchesToRemove.sort((a, b) => b - a).forEach(idx => {
+      remaining.splice(idx, 1);
+    });
     
     schedule.push(...roundMatches);
     currentRound++;
