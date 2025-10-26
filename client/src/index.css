@@ -170,3 +170,32 @@
     }
   }
 }
+
+/* Print styles for handball schedule */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 1cm;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .print\\:hidden {
+    display: none !important;
+  }
+
+  table {
+    page-break-inside: avoid;
+  }
+
+  /* Ensure colors are visible in print */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+}
+
