@@ -243,7 +243,7 @@ export default function Home() {
               Med {teams} lag og {courts} baner er det matematisk umulig å unngå at noen lag spiller direkte etter hverandre.
               Følgende lag må spille påfølgende kamper:{" "}
               <span className="font-semibold">
-                {schedule.consecutiveTeams.map(t => teamNames[t]).join(", ")}
+                {schedule.consecutiveTeams.map(team => teamNames[team - 1]).join(", ")}
               </span>
             </AlertDescription>
           </Alert>

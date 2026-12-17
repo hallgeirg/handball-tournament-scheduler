@@ -37,13 +37,6 @@ function generateAllMatches(numTeams: number): [number, number][] {
 }
 
 /**
- * Check if a team is playing in a specific round
- */
-function isTeamPlayingInRound(schedule: InternalMatch[], team: number, round: number): boolean {
-  return schedule.some(m => m.round === round && (m.team1 === team || m.team2 === team));
-}
-
-/**
  * Get all teams that are playing in a specific round
  */
 function getTeamsInRound(schedule: InternalMatch[], round: number): Set<number> {
@@ -72,7 +65,6 @@ function getLastRoundForTeam(schedule: InternalMatch[], team: number): number {
  * Try to schedule matches using backtracking with constraint satisfaction
  */
 function scheduleWithBacktracking(
-  numTeams: number,
   numCourts: number,
   remainingMatches: [number, number][],
   currentSchedule: InternalMatch[],
@@ -145,7 +137,6 @@ function scheduleWithBacktracking(
       
       // Recursively try to schedule the rest
       const result = scheduleWithBacktracking(
-        numTeams,
         numCourts,
         newRemaining,
         newSchedule,
@@ -161,7 +152,6 @@ function scheduleWithBacktracking(
     // If we couldn't add any more matches to this round, move to next round
     if (matchesInCurrentRound > 0) {
       return scheduleWithBacktracking(
-        numTeams,
         numCourts,
         remainingMatches,
         currentSchedule,
@@ -172,7 +162,6 @@ function scheduleWithBacktracking(
   } else {
     // Current round is full, move to next round
     return scheduleWithBacktracking(
-      numTeams,
       numCourts,
       remainingMatches,
       currentSchedule,
@@ -202,7 +191,6 @@ export function generateSchedule(numTeams: number, numCourts: number): Schedule 
   
   // Try to schedule with backtracking
   const scheduledMatches = scheduleWithBacktracking(
-    numTeams,
     numCourts,
     allMatches,
     [],
