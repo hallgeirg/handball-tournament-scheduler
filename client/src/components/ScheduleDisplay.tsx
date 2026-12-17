@@ -203,6 +203,7 @@ export default function ScheduleDisplay({
                     </td>
                     {Array.from({ length: schedule.courts }, (_, courtIndex) => {
                       const match = round[courtIndex];
+                      // The scheduler numbers teams from 1. Names and colors use array indices.
                       return (
                         <td 
                           key={courtIndex}
@@ -213,21 +214,21 @@ export default function ScheduleDisplay({
                               <span 
                                 className="px-3 py-1 rounded text-sm font-medium"
                                 style={{ 
-                                  backgroundColor: getTeamColor(match.team1),
-                                  color: getTextColor(match.team1)
+                                  backgroundColor: getTeamColor(match.team1 - 1),
+                                  color: getTextColor(match.team1 - 1)
                                 }}
                               >
-                                {teamNames[match.team1]}
+                                {teamNames[match.team1 - 1]}
                               </span>
                               <span className="text-muted-foreground">-</span>
                               <span 
                                 className="px-3 py-1 rounded text-sm font-medium"
                                 style={{ 
-                                  backgroundColor: getTeamColor(match.team2),
-                                  color: getTextColor(match.team2)
+                                  backgroundColor: getTeamColor(match.team2 - 1),
+                                  color: getTextColor(match.team2 - 1)
                                 }}
                               >
-                                {teamNames[match.team2]}
+                                {teamNames[match.team2 - 1]}
                               </span>
                             </div>
                           ) : (
